@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+| ADR | Decision | Status |
+|---|---|---|
+| [001](./ADR-001-trigger-and-runtime.md) | GitHub Action, not a webhook service | Accepted |
+| [002](./ADR-002-retrieval-layer.md) | Scoped FAISS + Whoosh, no vector DB service | Accepted |
+| [003](./ADR-003-orchestration.md) | asyncio.gather, LangGraph deferred behind an interface | Accepted |
+| [004](./ADR-004-hitl-policy.md) | GitHub native review states, never auto-approve | Accepted |
+| [005](./ADR-005-llm-and-structured-output.md) | Claude tool-use, forced schema | Accepted |
+
+Each ADR names what it rejected and why. If a "why didn't you just—" question comes up in an interview, the answer is in here — read the rejected-alternatives section before improvising one.
