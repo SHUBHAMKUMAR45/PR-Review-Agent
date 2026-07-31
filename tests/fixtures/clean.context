@@ -1,0 +1,7 @@
+# tests/test_greeting.py:1
+def test_greet():
+    assert greet("Ada") == "Hello, Ada!"
+
+
+def test_farewell():
+    assert farewell("Ada") == "Goodbye, Ada!"

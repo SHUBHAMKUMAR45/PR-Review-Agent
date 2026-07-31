@@ -1,0 +1,7 @@
+--- a/app/pagination.py
++++ b/app/pagination.py
+@@ -4,6 +4,6 @@ def get_page(items, page_size, page_number):
+     start = page_number * page_size
+     end = start + page_size
+-    return items[start:end]
++    return items[start:end + 1]

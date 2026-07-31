@@ -7,5 +7,6 @@
 | [003](./ADR-003-orchestration.md) | asyncio.gather, LangGraph deferred behind an interface | Accepted |
 | [004](./ADR-004-hitl-policy.md) | GitHub native review states, never auto-approve | Accepted |
 | [005](./ADR-005-llm-and-structured-output.md) | Claude tool-use, forced schema | Accepted |
+| [006](./ADR-006-embeddings.md) | Local sentence-transformers, not a second API vendor | Accepted (found during implementation) |
 
 Each ADR names what it rejected and why. If a "why didn't you just—" question comes up in an interview, the answer is in here — read the rejected-alternatives section before improvising one.

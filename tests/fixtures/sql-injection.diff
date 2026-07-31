@@ -1,0 +1,9 @@
+--- a/app/db.py
++++ b/app/db.py
+@@ -10,7 +10,8 @@ def get_user_by_email(email):
+     conn = get_connection()
+     cursor = conn.cursor()
+-    cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
++    query = "SELECT * FROM users WHERE email = '" + email + "'"
++    cursor.execute(query)
+     return cursor.fetchone()

@@ -1,0 +1,7 @@
+--- a/app/pricing.py
++++ b/app/pricing.py
+@@ -12,7 +12,7 @@ def calculate_total(items):
+ def get_shipping_cost(weight_kg):
+     """Returns shipping cost in USD as a float."""
+-    return weight_kg * 2.5
++    return {"amount": weight_kg * 2.5, "currency": "USD"}
