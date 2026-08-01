@@ -1,4 +1,4 @@
-from src.security_masking import mask_secrets
+from src.security.masking import mask_secrets
 
 
 def test_masks_anthropic_key():

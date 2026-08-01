@@ -11,7 +11,7 @@ from src.orchestrator import run_review
 from src.retrieval.hybrid import retrieve
 from src.retrieval.indexing import build_faiss_index, build_whoosh_index, chunk_file
 from src.retrieval.query import scoped_file_set
-from src.security_masking import mask_secrets
+from src.security.masking import mask_secrets
 
 
 def _build_context(repo_root: Path, base_sha: str, head_sha: str) -> str:
