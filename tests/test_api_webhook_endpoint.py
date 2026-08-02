@@ -90,3 +90,31 @@ async def test_duplicate_delivery_id_is_not_enqueued_twice():
 
     assert first.json()["status"] == "enqueued"
     assert second.json()["status"] == "duplicate"
+
+
+def test_push_event_enqueues_ingest_job():
+    push_payload = {
+        "ref": "refs/heads/main",
+        "after": "newsha123",
+        "repository": {"full_name": "acme/repo"},
+        "commits": [{"added": ["new_file.py"], "modified": ["existing.py"]}],
+    }
+    body = json.dumps(push_payload).encode()
+    resp = client.post("/webhooks/github", content=body, headers=_signed_headers(body, event="push"))
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "enqueued"
+    assert resp.json()["job"] == "ingest_job"
+
+
+def test_push_event_with_no_file_changes_is_ignored():
+    push_payload = {
+        "ref": "refs/heads/main",
+        "after": "newsha123",
+        "repository": {"full_name": "acme/repo"},
+        "commits": [],
+    }
+    body = json.dumps(push_payload).encode()
+    resp = client.post("/webhooks/github", content=body, headers=_signed_headers(body, event="push"))
+
+    assert resp.json()["status"] == "ignored"

@@ -29,6 +29,17 @@ async def review_job(ctx: dict, repo: str, pr_number: int, base_sha: str, head_s
     return {"repo": repo, "pr_number": pr_number, "exit_code": exit_code}
 
 
+async def ingest_job(ctx: dict, repo: str, changed_paths: list[str]) -> dict:
+    """Keeps persistent memory fresh on push -- see
+    docs/adr/ADR-009-ingestion-trigger.md and src/data/ingestion.py."""
+    from src.data.ingestion import ingest_changed_files
+    from src.database.engine import async_session_factory
+
+    repo_root = Path(os.environ.get("GITHUB_WORKSPACE", "."))
+    async with async_session_factory() as session:
+        return await ingest_changed_files(session, repo, repo_root, changed_paths)
+
+
 class WorkerSettings:
-    functions = [review_job]
+    functions = [review_job, ingest_job]
     redis_settings = REDIS_SETTINGS

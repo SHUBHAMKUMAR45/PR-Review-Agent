@@ -10,7 +10,7 @@ from arq.connections import RedisSettings
 from fastapi import FastAPI, Header, HTTPException, Request
 
 from src.reliability.idempotency import IdempotencyStore
-from src.webhook_receiver.parser import PullRequestWebhookPayload
+from src.webhook_receiver.parser import PullRequestWebhookPayload, PushWebhookPayload
 from src.webhook_receiver.validator import verify_signature
 
 app = FastAPI(title="PR Review Agent Ingress")
@@ -52,6 +52,9 @@ async def github_webhook(
     if not verify_signature(body, x_hub_signature_256, _webhook_secret()):
         raise HTTPException(status_code=401, detail="invalid signature")
 
+    if x_github_event == "push":
+        return await _handle_push(body, x_github_delivery)
+
     if x_github_event != "pull_request":
         return {"status": "ignored", "reason": f"event type {x_github_event!r} not handled"}
 
@@ -75,3 +78,29 @@ async def github_webhook(
         await pool.aclose()
 
     return {"status": "enqueued"}
+
+
+async def _handle_push(body: bytes, delivery_id: str | None) -> dict:
+    """Keeps persistent memory (ADR-007) fresh -- the answer to 'nothing
+    calls upsert_file on a trigger', per docs/adr/ADR-009-ingestion-trigger.md."""
+    import json
+    payload = json.loads(body)
+
+    pool = await create_pool(_redis_settings)
+    try:
+        idempotency = IdempotencyStore(pool)
+        if delivery_id and await idempotency.seen_before(delivery_id):
+            return {"status": "duplicate", "delivery_id": delivery_id}
+
+        push_data = PushWebhookPayload.from_github_payload(payload)
+        if not push_data.changed_paths:
+            return {"status": "ignored", "reason": "no changed files"}
+
+        await pool.enqueue_job(
+            "ingest_job",
+            repo=push_data.repository_full_name, changed_paths=push_data.changed_paths,
+        )
+    finally:
+        await pool.aclose()
+
+    return {"status": "enqueued", "job": "ingest_job"}
