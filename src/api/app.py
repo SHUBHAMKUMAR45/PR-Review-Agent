@@ -15,6 +15,14 @@ from src.webhook_receiver.validator import verify_signature
 
 app = FastAPI(title="PR Review Agent Ingress")
 
+from src.api.economics_router import router as _economics_router  # noqa: E402
+from src.api.hitl_router import router as _hitl_router  # noqa: E402
+from src.api.reviews_router import router as _reviews_router  # noqa: E402
+
+app.include_router(_reviews_router)
+app.include_router(_economics_router)
+app.include_router(_hitl_router)
+
 _redis_settings = RedisSettings(
     host=os.environ.get("REDIS_HOST", "localhost"),
     port=int(os.environ.get("REDIS_PORT", "6379")),
