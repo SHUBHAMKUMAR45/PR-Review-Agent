@@ -54,3 +54,14 @@ async def get_events_for_review(session: AsyncSession, review_id: uuid.UUID) -> 
         select(AgentEvent).where(AgentEvent.review_id == review_id).order_by(AgentEvent.ts)
     )
     return list(result.scalars().all())
+
+
+async def list_recent_reviews(session: AsyncSession, limit: int = 20) -> list[PRReviewRecord]:
+    from sqlalchemy.orm import selectinload
+    result = await session.execute(
+        select(PRReviewRecord)
+        .options(selectinload(PRReviewRecord.findings))
+        .order_by(PRReviewRecord.created_at.desc())
+        .limit(limit)
+    )
+    return list(result.scalars().all())

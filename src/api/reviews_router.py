@@ -5,9 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.schemas import ReviewOut
 from src.database.engine import get_session
-from src.database.repository import get_review
+from src.database.repository import get_review, list_recent_reviews
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+
+@router.get("", response_model=list[ReviewOut])
+async def list_reviews(limit: int = 20, session: AsyncSession = Depends(get_session)):
+    return await list_recent_reviews(session, limit=limit)
 
 
 @router.get("/{review_id}", response_model=ReviewOut)

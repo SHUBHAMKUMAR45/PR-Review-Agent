@@ -45,3 +45,33 @@ async def test_save_events_persists_and_orders_by_timestamp(db_session):
     events = await get_events_for_review(db_session, review_id)
     assert len(events) == 2
     assert {e.agent for e in events} == {"security", "docs"}
+
+
+@pytest.mark.asyncio
+async def test_list_recent_reviews_orders_newest_first(db_session):
+    from src.database.repository import list_recent_reviews
+
+    review = Review(findings=[], overall_confidence=1.0, has_critical=False, action="comment")
+    id_a = await save_review(db_session, "acme/repo", 1, "b", "sha-a", review)
+    id_b = await save_review(db_session, "acme/repo", 2, "b", "sha-b", review)
+
+    results = await list_recent_reviews(db_session, limit=10)
+
+    result_ids = [r.id for r in results]
+    assert id_a in result_ids
+    assert id_b in result_ids
+    # newest (id_b, inserted second) should not be after id_a
+    assert result_ids.index(id_b) <= result_ids.index(id_a)
+
+
+@pytest.mark.asyncio
+async def test_list_recent_reviews_respects_limit(db_session):
+    from src.database.repository import list_recent_reviews
+
+    review = Review(findings=[], overall_confidence=1.0, has_critical=False, action="comment")
+    for i in range(5):
+        await save_review(db_session, "acme/repo", i, "b", f"sha-{i}", review)
+
+    results = await list_recent_reviews(db_session, limit=2)
+
+    assert len(results) == 2
