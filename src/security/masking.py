@@ -10,7 +10,12 @@ _PATTERNS = [
 
 
 def mask_secrets(text: str) -> str:
+    import os
     masked = text
+    for env_var in ["MISTRAL_API_KEY", "ANTHROPIC_API_KEY", "GITHUB_TOKEN"]:
+        val = os.environ.get(env_var)
+        if val and len(val) > 8:
+            masked = masked.replace(val, "[REDACTED]")
     for pattern in _PATTERNS:
         masked = pattern.sub("[REDACTED]", masked)
     return masked

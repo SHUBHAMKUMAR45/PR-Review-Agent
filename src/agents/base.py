@@ -1,7 +1,8 @@
 import os
 import time
 
-from anthropic import AsyncAnthropic
+from mistralai.client import Mistral
+from pydantic import BaseModel
 
 from src.contracts import Finding
 from src.observability import RunLog
@@ -16,34 +17,15 @@ from src.observability import RunLog
 # set -- that breaks every test that imports this module even though the
 # actual API call is mocked in those tests. Real runs (GH Action) still set
 # a real secret; this only prevents an import-time crash in dev/test.
-_client = AsyncAnthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
+_client = Mistral(
+    api_key=os.environ.get("MISTRAL_API_KEY", ""),
+    server_url=os.environ.get("MISTRAL_API_URL", None)
+)
 
-FINDING_LIST_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "findings": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "agent_type": {"type": "string", "enum": ["security", "quality", "tests", "docs"]},
-                    "severity": {"type": "string", "enum": ["critical", "high", "medium", "low", "info"]},
-                    "category": {"type": "string"},
-                    "summary": {"type": "string"},
-                    "file_path": {"type": "string"},
-                    "line_start": {"type": "integer"},
-                    "line_end": {"type": "integer"},
-                    "rationale": {"type": "string"},
-                    "suggestion": {"type": ["string", "null"]},
-                    "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-                },
-                "required": ["agent_type", "severity", "category", "summary", "file_path",
-                             "line_start", "line_end", "rationale", "confidence"],
-            },
-        }
-    },
-    "required": ["findings"],
-}
+
+class FindingsContainer(BaseModel):
+    findings: list[Finding]
+
 
 SHARED_PREAMBLE = (
     "You are reviewing a single pull request diff for {repo_name}. You have been given "
@@ -60,28 +42,31 @@ async def call_specialist(
     system_suffix: str, repo_name: str, diff: str, context: str, model: str,
     agent_name: str, run_log: RunLog | None = None,
 ) -> list[Finding]:
+    model = os.environ.get("MISTRAL_MODEL", model)
     system = SHARED_PREAMBLE.format(repo_name=repo_name) + "\n\n" + system_suffix
     start = time.monotonic()
-    message = await _client.messages.create(
+    chat_response = await _client.chat.parse_async(
         model=model,
         max_tokens=4096,
-        system=system,
-        messages=[{"role": "user", "content": f"DIFF:\n{diff}\n\nRETRIEVED CONTEXT:\n{context}"}],
-        tools=[{
-            "name": "report_findings",
-            "description": "Report code review findings for this diff.",
-            "input_schema": FINDING_LIST_SCHEMA,
-        }],
-        tool_choice={"type": "tool", "name": "report_findings"},
+        messages=[
+            {"role": "system", "content": system},
+            {"role": "user", "content": f"DIFF:\n{diff}\n\nRETRIEVED CONTEXT:\n{context}"}
+        ],
+        response_format=FindingsContainer,
     )
     latency_ms = int((time.monotonic() - start) * 1000)
-    if run_log is not None:
-        run_log.record(agent_name, model, message.usage.input_tokens, message.usage.output_tokens, latency_ms)
+    if run_log is not None and chat_response.usage is not None:
+        run_log.record(
+            agent_name, model,
+            chat_response.usage.prompt_tokens,
+            chat_response.usage.completion_tokens,
+            latency_ms
+        )
 
-    # No try/except around this by design: a forced tool_choice that doesn't
-    # come back as a tool_use block is a hard failure for this specialist,
-    # per PRD FR6 / testing-and-hitl.md ("fails loudly", never a silent
-    # best-guess prose review). Don't wrap this in a fallback later without
-    # revisiting that decision explicitly.
-    tool_use = next(b for b in message.content if b.type == "tool_use")
-    return [Finding(**f) for f in tool_use.input["findings"]]
+    # No try/except around this by design: a parsed response that is None
+    # is a hard failure for this specialist, per PRD FR6 / testing-and-hitl.md
+    # ("fails loudly", never a silent best-guess prose review).
+    container = chat_response.choices[0].message.parsed
+    if container is None:
+        raise ValueError("Failed to parse findings from Mistral response.")
+    return container.findings

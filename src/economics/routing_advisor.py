@@ -18,16 +18,16 @@ class RoutingAdvice:
 
 
 def advise(agent_name: str, historical_mean_confidence: float, current_model: str) -> RoutingAdvice:
-    if agent_name == "docs" and current_model != "claude-haiku-4-5-20251001":
+    if agent_name == "docs" and current_model != "mistral-small-latest":
         return RoutingAdvice(
-            suggested_model="claude-haiku-4-5-20251001",
-            reason="docs findings are already routed to Haiku by default (ADR-005); "
+            suggested_model="mistral-small-latest",
+            reason="docs findings are already routed to mistral-small-latest by default (ADR-005); "
                    "this call is only relevant if that default was overridden.",
         )
-    if historical_mean_confidence >= 0.9 and current_model == "claude-sonnet-4-6":
+    if historical_mean_confidence >= 0.9 and current_model == "mistral-large-latest":
         return RoutingAdvice(
-            suggested_model="claude-haiku-4-5-20251001",
+            suggested_model="mistral-small-latest",
             reason=f"mean confidence {historical_mean_confidence:.2f} over recent runs -- "
-                   f"worth A/B testing Haiku here, not switching blind",
+                   f"worth A/B testing mistral-small-latest here, not switching blind",
         )
     return RoutingAdvice(suggested_model=current_model, reason="no change suggested")

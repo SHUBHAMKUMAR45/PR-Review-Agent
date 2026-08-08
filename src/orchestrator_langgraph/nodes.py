@@ -14,19 +14,19 @@ async def _run_and_capture(state: ReviewState, prompt: str, model: str, agent_na
 
 
 async def security_node(state: ReviewState) -> dict:
-    return await _run_and_capture(state, SECURITY_PROMPT, "claude-sonnet-4-6", "security")
+    return await _run_and_capture(state, SECURITY_PROMPT, "mistral-large-latest", "security")
 
 
 async def quality_node(state: ReviewState) -> dict:
-    return await _run_and_capture(state, QUALITY_PROMPT, "claude-sonnet-4-6", "quality")
+    return await _run_and_capture(state, QUALITY_PROMPT, "mistral-large-latest", "quality")
 
 
 async def tests_node(state: ReviewState) -> dict:
-    return await _run_and_capture(state, TESTS_PROMPT, "claude-sonnet-4-6", "tests")
+    return await _run_and_capture(state, TESTS_PROMPT, "mistral-large-latest", "tests")
 
 
 async def docs_node(state: ReviewState) -> dict:
-    return await _run_and_capture(state, DOCS_PROMPT, "claude-haiku-4-5-20251001", "docs")
+    return await _run_and_capture(state, DOCS_PROMPT, "mistral-small-latest", "docs")
 
 
 async def aggregate_node(state: ReviewState) -> dict:

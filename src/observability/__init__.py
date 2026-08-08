@@ -2,12 +2,12 @@ import json
 import time
 from dataclasses import dataclass, field
 
-# USD per million tokens (input, output). VERIFY against current Anthropic
+# USD per million tokens (input, output). VERIFY against current Mistral
 # pricing before trusting the cost numbers this produces -- placeholders as of
 # plan-writing time, not fetched from a live source.
 MODEL_PRICES_PER_MTOK = {
-    "claude-sonnet-4-6": (3.0, 15.0),
-    "claude-haiku-4-5-20251001": (0.8, 4.0),
+    "mistral-large-latest": (0.50, 1.50),
+    "mistral-small-latest": (0.15, 0.60),
 }
 
 

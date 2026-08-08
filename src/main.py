@@ -5,6 +5,9 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from src.embeddings import embed
 from src.github_client import GitHubClient
 from src.orchestrator import run_review

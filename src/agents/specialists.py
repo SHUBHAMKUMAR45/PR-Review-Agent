@@ -15,19 +15,19 @@ DOCS_PROMPT = get_active("docs").text
 
 async def run_security(repo_name: str, diff: str, context: str, run_log: RunLog) -> list[Finding]:
     return await call_specialist(SECURITY_PROMPT, repo_name, diff, context,
-                                  model="claude-sonnet-4-6", agent_name="security", run_log=run_log)
+                                  model="mistral-large-latest", agent_name="security", run_log=run_log)
 
 
 async def run_quality(repo_name: str, diff: str, context: str, run_log: RunLog) -> list[Finding]:
     return await call_specialist(QUALITY_PROMPT, repo_name, diff, context,
-                                  model="claude-sonnet-4-6", agent_name="quality", run_log=run_log)
+                                  model="mistral-large-latest", agent_name="quality", run_log=run_log)
 
 
 async def run_tests(repo_name: str, diff: str, context: str, run_log: RunLog) -> list[Finding]:
     return await call_specialist(TESTS_PROMPT, repo_name, diff, context,
-                                  model="claude-sonnet-4-6", agent_name="tests", run_log=run_log)
+                                  model="mistral-large-latest", agent_name="tests", run_log=run_log)
 
 
 async def run_docs(repo_name: str, diff: str, context: str, run_log: RunLog) -> list[Finding]:
     return await call_specialist(DOCS_PROMPT, repo_name, diff, context,
-                                  model="claude-haiku-4-5-20251001", agent_name="docs", run_log=run_log)
+                                  model="mistral-small-latest", agent_name="docs", run_log=run_log)

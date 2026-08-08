@@ -6,17 +6,20 @@ categorized. Uses the same forced tool-use pattern as agents/base.py
 (ADR-005), not a second, different calling convention.
 
 Same honesty boundary as the golden fixtures (docs/testing-and-hitl.md):
-this needs a real ANTHROPIC_API_KEY to produce a real judgment. Tests
+this needs a real MISTRAL_API_KEY to produce a real judgment. Tests
 here verify the parsing/calling contract with a mocked client -- they do
 NOT verify the judge actually produces sensible scores, which requires
 a real model call this environment can't make.
 """
-from anthropic import AsyncAnthropic
+from mistralai.client import Mistral
 import os
 
 from pydantic import BaseModel, Field
 
-_client = AsyncAnthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
+_client = Mistral(
+    api_key=os.environ.get("MISTRAL_API_KEY", ""),
+    server_url=os.environ.get("MISTRAL_API_URL", None)
+)
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -44,16 +47,20 @@ class JudgmentResult(BaseModel):
 
 
 async def judge_finding_quality(diff: str, category: str, rationale: str) -> JudgmentResult:
-    message = await _client.messages.create(
-        model="claude-sonnet-4-6",
+    model = os.environ.get("MISTRAL_MODEL", "mistral-large-latest")
+    chat_response = await _client.chat.parse_async(
+        model=model,
         max_tokens=512,
-        system=JUDGE_SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"DIFF:\n{diff}\n\nFINDING CATEGORY: {category}\nRATIONALE TO JUDGE:\n{rationale}",
-        }],
-        tools=[{"name": "report_judgment", "description": "Report the quality judgment.", "input_schema": JUDGE_SCHEMA}],
-        tool_choice={"type": "tool", "name": "report_judgment"},
+        messages=[
+            {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": f"DIFF:\n{diff}\n\nFINDING CATEGORY: {category}\nRATIONALE TO JUDGE:\n{rationale}",
+            }
+        ],
+        response_format=JudgmentResult,
     )
-    tool_use = next(b for b in message.content if b.type == "tool_use")
-    return JudgmentResult(**tool_use.input)
+    result = chat_response.choices[0].message.parsed
+    if result is None:
+        raise ValueError("Failed to parse judgment from Mistral response.")
+    return result

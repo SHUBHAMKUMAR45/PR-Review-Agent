@@ -8,10 +8,10 @@ real refactor of already-working, already-tested code, not done here
 as an incidental side effect of adding this module.
 """
 DEFAULT_ROUTING = {
-    "security": "claude-sonnet-4-6",
-    "quality": "claude-sonnet-4-6",
-    "tests": "claude-sonnet-4-6",
-    "docs": "claude-haiku-4-5-20251001",
+    "security": "mistral-large-latest",
+    "quality": "mistral-large-latest",
+    "tests": "mistral-large-latest",
+    "docs": "mistral-small-latest",
 }
 
 
